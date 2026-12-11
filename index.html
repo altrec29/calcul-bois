@@ -2,9 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#5b3a29">
-<title>Calcul Bois de Bout</title>
+<title>Calcul Bois de Bout - ALCLAWOOD</title>
 
 <style>
 *{box-sizing:border-box}
@@ -40,13 +40,26 @@ label{
  margin-top:15px;
  margin-bottom:6px;
 }
-input{
+input,select{
  width:100%;
  padding:14px;
  font-size:23px;
  border:2px solid #d8cec5;
  border-radius:13px;
- background:#fff;
+ background:white;
+ color:#261b15;
+}
+select{
+ font-size:17px;
+ font-weight:bold;
+}
+input:disabled{
+ background:#e9f4e9;
+ border-color:#9bc89b;
+ color:#245b30;
+ opacity:1;
+ -webkit-text-fill-color:#245b30;
+ font-weight:bold;
 }
 button{
  width:100%;
@@ -58,6 +71,7 @@ button{
  color:white;
  font-size:21px;
  font-weight:bold;
+ cursor:pointer;
 }
 .result{
  margin-top:22px;
@@ -78,8 +92,13 @@ button{
 .line{
  display:flex;
  justify-content:space-between;
- padding:8px 0;
+ gap:12px;
+ padding:10px 0;
  border-bottom:1px solid #cddfcd;
+}
+.line b{
+ white-space:nowrap;
+ text-align:right;
 }
 .note{
  margin-top:16px;
@@ -91,132 +110,303 @@ button{
 </head>
 
 <body>
-
 <main>
 <div class="card">
 
-<h1>🪵 Calcul Bois de Bout</h1>
-
+<h1>Calcul Bois de Bout</h1>
 <div class="subtitle">
-Calcul de la longueur de bois à préparer
+ALCLAWOOD — Bois de fil vers bois debout
 </div>
 
-<label>1. Longueur finale souhaitée (mm)</label>
-<input id="longueur" type="number" inputmode="decimal">
+<label for="mode">
+QUE SOUHAITEZ-VOUS CALCULER ?
+</label>
 
-<label>2. Épaisseur finale souhaitée / longueur des blocs (mm)</label>
-<input id="epaisseur" type="number" inputmode="decimal">
+<select id="mode">
+ <option value="depart">Longueur de départ nécessaire</option>
+ <option value="longueur">Longueur finale réalisable</option>
+ <option value="epaisseur">Épaisseur finale maximale</option>
+ <option value="hauteur">Hauteur initiale minimale</option>
+ <option value="lame">Épaisseur maximale de lame</option>
+</select>
 
-<label>3. Hauteur du bois de départ (mm)</label>
-<input id="hauteur" type="number" inputmode="decimal">
+<label for="longueur">
+1. Longueur finale souhaitée (mm)
+</label>
+<input id="longueur" type="text" inputmode="decimal">
 
-<label>4. Épaisseur de lame (mm)</label>
-<input id="lame" type="number" inputmode="decimal">
+<label for="depart">
+2. Longueur du bois de départ (mm)
+</label>
+<input id="depart" type="text" inputmode="decimal">
 
-<button onclick="calculer()">CALCULER</button>
+<label for="epaisseur">
+3. Épaisseur finale souhaitée (mm)
+</label>
+<input id="epaisseur" type="text" inputmode="decimal">
 
-<div class="result" id="resultat"></div>
+<label for="hauteur">
+4. Hauteur du bois de départ (mm)
+</label>
+<input id="hauteur" type="text" inputmode="decimal">
+
+<label for="lame">
+5. Épaisseur de lame (mm)
+</label>
+<input id="lame" type="text" inputmode="decimal">
+
+<button id="bouton">CALCULER</button>
+
+<div class="result" id="resultat" aria-live="polite"></div>
 
 <div class="note">
-Le nombre de blocs est arrondi à l'entier supérieur afin d'obtenir au moins la longueur finale souhaitée.
+Les blocs sont découpés dans le bois de fil,
+puis retournés à 90° et collés en bois debout.
 <br><br>
-La longueur à préparer =
-nombre de blocs × longueur des blocs
-+ nombre de blocs × épaisseur de lame.
+La hauteur du bois initial devient la largeur
+de chaque bloc après rotation.
+<br><br>
+La longueur de coupe devient l'épaisseur
+de la planche en bois debout.
+<br><br>
+Un trait de scie est compté par bloc.
+Les résultats sont donnés avant ponçage,
+surfaçage et dressage final.
 </div>
 
 </div>
 </main>
 
 <script>
+const ids = [
+ "longueur",
+ "depart",
+ "epaisseur",
+ "hauteur",
+ "lame"
+];
+
+const defauts = {
+ longueur:"400",
+ depart:"684.8",
+ epaisseur:"40",
+ hauteur:"25",
+ lame:"2.8"
+};
+
+const $ = id => document.getElementById(id);
 
 function valeur(id){
- return parseFloat(document.getElementById(id).value) || 0;
+ const texte = $(id).value.trim().replace(",",".");
+ if(!/^\d+(?:\.\d+)?$/.test(texte)) return NaN;
+ return Number(texte);
+}
+
+function format(n){
+ return n.toLocaleString("fr-FR",{
+  maximumFractionDigits:6
+ });
+}
+
+function entierInf(n){
+ return Math.floor(n + 1e-10);
+}
+
+function entierSup(n){
+ return Math.ceil(n - 1e-10);
+}
+
+function arrondiInf(n){
+ return Math.floor(n * 100 + 1e-8) / 100;
+}
+
+function arrondiSup(n){
+ return Math.ceil(n * 100 - 1e-8) / 100;
 }
 
 function sauvegarder(){
-
- localStorage.setItem("calculBois_longueur",
- document.getElementById("longueur").value);
-
- localStorage.setItem("calculBois_epaisseur",
- document.getElementById("epaisseur").value);
-
- localStorage.setItem("calculBois_hauteur",
- document.getElementById("hauteur").value);
-
- localStorage.setItem("calculBois_lame",
- document.getElementById("lame").value);
+ try{
+  ids.forEach(id=>{
+   localStorage.setItem(
+    "calculBois_"+id,
+    $(id).value
+   );
+  });
+  localStorage.setItem(
+   "calculBois_mode",
+   $("mode").value
+  );
+ }catch(e){}
 }
 
 function charger(){
+ ids.forEach(id=>{
+  let v = null;
+  try{
+   v = localStorage.getItem("calculBois_"+id);
+  }catch(e){}
+  $(id).value = v !== null ? v : defauts[id];
+ });
 
- const longueur = localStorage.getItem("calculBois_longueur");
- const epaisseur = localStorage.getItem("calculBois_epaisseur");
- const hauteur = localStorage.getItem("calculBois_hauteur");
- const lame = localStorage.getItem("calculBois_lame");
+ try{
+  const mode = localStorage.getItem("calculBois_mode");
+  if(ids.includes(mode)) $("mode").value = mode;
+ }catch(e){}
+}
 
- document.getElementById("longueur").value =
- longueur !== null ? longueur : "500";
+function actualiserChamps(){
+ const mode = $("mode").value;
+ ids.forEach(id=>{
+  $(id).disabled = id === mode;
+ });
+}
 
- document.getElementById("epaisseur").value =
- epaisseur !== null ? epaisseur : "50";
+function erreur(message){
+ $("resultat").innerHTML = "<b>"+message+"</b>";
+ $($("mode").value).value = "";
+}
 
- document.getElementById("hauteur").value =
- hauteur !== null ? hauteur : "40";
-
- document.getElementById("lame").value =
- lame !== null ? lame : "2.8";
+function ligne(titre,n){
+ return '<div class="line"><span>'+
+ titre+'</span><b>'+format(n)+' mm</b></div>';
 }
 
 function calculer(){
 
- const longueur = valeur("longueur");
- const epaisseur = valeur("epaisseur");
- const hauteur = valeur("hauteur");
- const lame = valeur("lame");
+ const mode = $("mode").value;
+
+ actualiserChamps();
+
+ for(const id of ids){
+  if(id === mode) continue;
+  const v = valeur(id);
+  if(!Number.isFinite(v) ||
+     v < 0 ||
+     (id !== "lame" && v === 0)){
+   erreur("Vérifiez les dimensions saisies.");
+   return;
+  }
+ }
+
+ let L = valeur("longueur");
+ let D = valeur("depart");
+ let E = valeur("epaisseur");
+ let H = valeur("hauteur");
+ let K = valeur("lame");
+
+ let N = 0;
+ let titre = "";
+ let resultat = 0;
+
+ switch(mode){
+
+  case "depart":
+   N = entierSup(L / H);
+   D = N * (E + K);
+   titre = "LONGUEUR DE DÉPART NÉCESSAIRE";
+   resultat = D;
+   break;
+
+  case "longueur":
+   N = entierInf(D / (E + K));
+   L = N * H;
+   titre = "LONGUEUR FINALE RÉALISABLE";
+   resultat = L;
+   break;
+
+  case "epaisseur":
+   N = entierSup(L / H);
+   E = arrondiInf(D / N - K);
+   if(E <= 0){
+    erreur("Bois disponible insuffisant.");
+    return;
+   }
+   titre = "ÉPAISSEUR FINALE MAXIMALE";
+   resultat = E;
+   break;
+
+  case "hauteur":
+   N = entierInf(D / (E + K));
+   if(N < 1){
+    erreur("Impossible de découper un bloc entier.");
+    return;
+   }
+   H = arrondiSup(L / N);
+   titre = "HAUTEUR INITIALE MINIMALE";
+   resultat = H;
+   break;
+
+  case "lame":
+   N = entierSup(L / H);
+   K = arrondiInf(D / N - E);
+   if(K < 0){
+    erreur("Bois insuffisant, même sans trait de scie.");
+    return;
+   }
+   titre = "ÉPAISSEUR MAXIMALE DE LAME";
+   resultat = K;
+   break;
+ }
+
+ if(!Number.isFinite(resultat) ||
+    !Number.isSafeInteger(N) || N < 0){
+  erreur("Dimensions hors limites.");
+  return;
+ }
+
+ const boisUtile = N * E;
+ const perteLame = N * K;
+ const consomme = boisUtile + perteLame;
+ const longueurFinale = N * H;
+ const chute = Math.max(0,D-consomme);
+
+ if(!Number.isFinite(consomme) ||
+    !Number.isFinite(longueurFinale)){
+  erreur("Dimensions hors limites.");
+  return;
+ }
+
+ $(mode).value = String(Number(resultat.toFixed(9)));
 
  sauvegarder();
 
- if(longueur<=0 || epaisseur<=0 || hauteur<=0 || lame<0){
-   document.getElementById("resultat").innerHTML =
-   "<b>Vérifie les valeurs saisies.</b>";
-   return;
- }
+ $("resultat").innerHTML =
 
- const blocs = Math.ceil(longueur / hauteur);
+ '<div class="result-title">'+titre+'</div>'+
 
- const boisUtile = blocs * epaisseur;
+ '<div class="big">'+format(resultat)+' mm</div>'+
 
- const perteLame = blocs * lame;
+ '<div class="line"><span>NOMBRE DE BLOCS</span>'+
+ '<b>'+N+'</b></div>'+
 
- const longueurDepart = boisUtile + perteLame;
+ ligne("Bois utile",boisUtile)+
 
- document.getElementById("resultat").innerHTML =
+ ligne("Perte des coupes",perteLame)+
 
- '<div class="result-title">NOMBRE DE BLOCS</div>' +
+ ligne("Longueur de bois consommée",consomme)+
 
- '<div class="big">' + blocs + '</div>' +
+ ligne("Chute restante",chute)+
 
- '<div class="line">' +
- '<span>Bois utile</span>' +
- '<b>' + boisUtile.toFixed(1) + ' mm</b>' +
- '</div>' +
+ ligne("LONGUEUR FINALE OBTENUE",longueurFinale)+
 
- '<div class="line">' +
- '<span>Perte des coupes</span>' +
- '<b>' + perteLame.toFixed(1) + ' mm</b>' +
- '</div>' +
+ ligne("Épaisseur en bois debout",E)+
 
- '<div class="line">' +
- '<span>LONGUEUR À PRÉPARER</span>' +
- '<b>' + longueurDepart.toFixed(1) + ' mm</b>' +
- '</div>';
+ (N === 0
+ ? '<p>Bois insuffisant pour un bloc entier.</p>'
+ : '');
 }
 
-charger();
-calculer();
+$("mode").addEventListener("change",calculer);
 
+$("bouton").addEventListener("click",calculer);
+
+ids.forEach(id=>{
+ $(id).addEventListener("input",calculer);
+});
+
+charger();
+actualiserChamps();
+calculer();
 </script>
 
 </body>
